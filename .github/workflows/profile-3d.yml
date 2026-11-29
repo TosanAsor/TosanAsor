@@ -10,10 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Generate 3D contribution city
+        uses: yoshi389111/github-profile-3d-contrib@latest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          USERNAME: ${{ github.repository_owner }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Generate landing page
+      - name: Generate landing assets and README
         run: python3 scripts/generate_landing.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
