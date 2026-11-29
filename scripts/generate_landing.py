@@ -85,8 +85,10 @@ def fetch_contribution_calendar():
     # by position rather than by id, since id formats change but order
     # (earliest date first) is stable.
     dates = re.findall(r'data-date="(\d{4}-\d{2}-\d{2})"', body)
-    phrases = re.findall(r'(No contributions|[\d,]+)\s+contributions?\s+on\s+[A-Z][a-z]+\s+\d{1,2}', body)
-    counts = [0 if p == "No contributions" else int(p.replace(",", "")) for p in phrases]
+    phrase_matches = re.findall(
+        r'(?:No contributions|([\d,]+)\s+contributions?)\s+on\s+[A-Z][a-z]+\s+\d{1,2}', body
+    )
+    counts = [0 if not p else int(p.replace(",", "")) for p in phrase_matches]
     if dates and counts:
         n = min(len(dates), len(counts))
         if n < len(dates) or n < len(counts):
