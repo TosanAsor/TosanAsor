@@ -17,7 +17,7 @@
 ## The city I built this year
 
 <div align="center">
-<img src="./profile-3d-contrib/profile-night-rainbow.svg" width="820" alt="Contribution city">
+<img src="./profile-3d-contrib/profile-teal.svg" width="820" alt="Contribution city">
 </div>
 
 ## Population
