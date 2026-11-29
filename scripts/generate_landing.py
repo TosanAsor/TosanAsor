@@ -63,34 +63,44 @@ def fetch_all_public_repos():
 
 def fetch_contribution_calendar():
     """Scrape the public contribution calendar (no auth needed, mirrors what
-    the profile page itself shows). Returns list of (date, count)."""
+    the profile page itself shows). Returns list of (date, count).
+
+    GitHub's markup for this fragment has changed shape a few times, so this
+    tries several extraction strategies rather than assuming one exact HTML
+    structure, and falls back gracefully (never raises) if none match."""
     url = f"https://github.com/users/{USERNAME}/contributions"
     req = urllib.request.Request(url, headers={"User-Agent": "profile-landing-script"})
     with urllib.request.urlopen(req, timeout=20) as r:
         body = r.read().decode("utf-8", "replace")
-    days = []
-    # Modern GitHub markup: <td ... data-date="2026-01-02" ...>, count comes
-    # from an adjacent tool-tip element with text like "3 contributions on ..."
-    cells = re.findall(
-        r'data-date="(\d{4}-\d{2}-\d{2})"[^>]*id="(contribution-day-component-[^"]+)"',
-        body,
-    )
-    tooltip_by_id = {}
-    for m in re.finditer(
-        r'for="(contribution-day-component-[^"]+)">\s*([\d,]+|No)\s+contribution', body
-    ):
-        tid, count_txt = m.group(1), m.group(2)
-        tooltip_by_id[tid] = 0 if count_txt == "No" else int(count_txt.replace(",", ""))
-    if cells:
-        for date, cid in cells:
-            days.append((date, tooltip_by_id.get(cid, 0)))
-    else:
-        # Fallback older markup: <rect data-date="..." data-count="N" ...>
-        for date, count in re.findall(
-            r'data-date="(\d{4}-\d{2}-\d{2})"[^>]*data-count="(\d+)"', body
-        ):
-            days.append((date, int(count)))
-    return days
+
+    # Strategy 1 (older markup): <rect data-date="..." data-count="N" ...>
+    rects = re.findall(r'data-date="(\d{4}-\d{2}-\d{2})"[^>]{0,200}?data-count="(\d+)"', body)
+    if rects:
+        return [(d, int(c)) for d, c in rects]
+
+    # Strategy 2: cells carry data-date (in document order), and somewhere in
+    # the page (inline text, title/aria-label attrs, or tool-tip elements)
+    # there is a matching list of "<N> contributions on <Month Day>" /
+    # "No contributions on <Month Day>" phrases in the same order. Zip them
+    # by position rather than by id, since id formats change but order
+    # (earliest date first) is stable.
+    dates = re.findall(r'data-date="(\d{4}-\d{2}-\d{2})"', body)
+    phrases = re.findall(r'(No contributions|[\d,]+)\s+contributions?\s+on\s+[A-Z][a-z]+\s+\d{1,2}', body)
+    counts = [0 if p == "No contributions" else int(p.replace(",", "")) for p in phrases]
+    if dates and counts:
+        n = min(len(dates), len(counts))
+        if n < len(dates) or n < len(counts):
+            print(
+                f"contribution calendar: {len(dates)} dates vs {len(counts)} count phrases, using first {n}",
+                file=sys.stderr,
+            )
+        return list(zip(dates[:n], counts[:n]))
+
+    print("contribution calendar: no recognizable markup found", file=sys.stderr)
+    if os.environ.get("DEBUG_HTML"):
+        idx = body.find("data-date")
+        print(body[max(0, idx - 200): idx + 1500], file=sys.stderr)
+    return []
 
 
 def fetch_avatar_data_uri(url):
