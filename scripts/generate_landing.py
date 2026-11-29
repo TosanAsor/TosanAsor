@@ -38,7 +38,7 @@ FEATURED_REPOS = os.environ.get(
 ).split(",")
 
 API = "https://api.github.com"
-CITY_SVG = "profile-3d-contrib/profile-night-rainbow.svg"
+CITY_SVG = "profile-3d-contrib/profile-teal.svg"
 
 FONT = "Segoe UI, Helvetica, Arial, sans-serif"
 MONO = "Consolas, monospace"
